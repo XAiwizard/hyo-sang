@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, Database, Pause, UserRound } from 'lucide-react';
 import { getFeatureStore } from '../utils/api';
 import usePopupWindow from '../hooks/usePopupWindow';
 
-const MODELS_PER_PAGE = 5;
+const MODELS_PER_PAGE = 6;
 
 const MODELS = [
   {
@@ -267,9 +268,9 @@ const MODELS = [
 ];
 
 const STATUS_META = {
-  deployed: { text: '운영 중', background: '#d4edda', color: '#155724', border: '#b8dfc2' },
-  stopped: { text: '중지', background: '#f8d7da', color: '#721c24', border: '#efb9c0' },
-  testing: { text: '테스트', background: '#fff3cd', color: '#856404', border: '#f2dfa0' },
+  deployed: { text: '\uC6B4\uC601 \uC911', background: '#d4edda', color: '#155724', border: '#b8dfc2' },
+  stopped: { text: '\uBBF8\uC6B4\uC601', background: '#eef1f5', color: '#4f5d6b', border: '#d7dfe8' },
+  testing: { text: '\uBBF8\uC6B4\uC601', background: '#eef1f5', color: '#4f5d6b', border: '#d7dfe8' },
 };
 
 const TASK_META = {
@@ -306,9 +307,22 @@ function getScheduleResultLabel(lastResult) {
     : '스케쥴링 성공 (Scheduling Success)';
 }
 
+function getScheduleIntervalLabel(lastRun, nextRun) {
+  const prev = new Date(lastRun);
+  const next = new Date(nextRun);
+
+  if (Number.isNaN(prev.getTime()) || Number.isNaN(next.getTime())) {
+    return '\uBBF8\uC124\uC815';
+  }
+
+  const diffMs = Math.abs(next.getTime() - prev.getTime());
+  const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+  return `${diffDays}\uC77C`;
+}
 function getMetricNumericValue(metricValue) {
   return Number.parseFloat(String(metricValue).replace(/,/g, '').replace('%', ''));
-}function getMetricTone(metric) {
+}
+function getMetricTone(metric) {
   const label = metric.label.toLowerCase();
   const value = getMetricNumericValue(metric.value);
 
@@ -364,7 +378,8 @@ function buildDataSources(model, datasets) {
       detail: `${dataset.rows?.toLocaleString?.() ?? dataset.rows ?? '-'} rows · ${dataset.cols ?? '-'} cols · 최근 갱신 ${dataset.updated ?? '-'}`,
     }));
 
-  return featureSources.length > 0 ? featureSources : model.fallbackSources;
+  const sources = featureSources.length > 0 ? featureSources : model.fallbackSources;
+  return sources.slice(0, 1);
 }
 
 function buildDataNote(model, resolvedSources, hasLiveFeatureData) {
@@ -400,8 +415,8 @@ function buildPopupHtml(model, sources, note, sourceStatus) {
   const sourceRows = sources
     .map(
       (source) => `
-        <div style="display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;padding:12px 14px;border-radius:8px;background:#f8fbfd;border:1px solid #e1e8ef;">
-          <span style="font-size:12px;font-weight:700;color:#3498db;">${escapeHtml(source.category)}</span>
+        <div style="display:grid;grid-template-columns:1fr;gap:6px;align-items:start;padding:12px 14px;border-radius:8px;background:#f8fbfd;border:1px solid #e1e8ef;">
+          <span style="font-size:12px;font-weight:700;color:#3498db;display:inline-block;">${escapeHtml(source.category)}</span>
           <div>
             <div style="font-weight:700;color:#2c3e50;margin-bottom:4px;">${escapeHtml(source.table)}</div>
             <div style="font-size:.86rem;color:#6b7c93;line-height:1.5;">${escapeHtml(source.detail)}</div>
@@ -417,20 +432,35 @@ function buildPopupHtml(model, sources, note, sourceStatus) {
       ? `<div class="owarn">${escapeHtml(sourceStatus.error)}</div>`
       : '';
 
+  const modelSummaryText = `\uC774 \uBAA8\uB378\uC740 ${model.type} \uAE30\uBC18\uC73C\uB85C \uAD6C\uC131\uD55C \uBAA8\uB378\uC774\uC5C8\uACE0.\n\uC0AC\uC6A9\uC790\uAC00 \uC62C\uB9B0 \uB370\uC774\uD130\uB97C \uBD88\uB7EC\uC640 \uBD84\uC11D/\uC608\uCE21 \uC2E4\uD589\uD558\uAC8C \uB428.\n\uC6D0\uD558\uB294 \uACB0\uACFC \uB3C4\uCD9C\uD574\uC11C \uD604\uC5C5 \uC758\uC0AC\uACB0\uC815\uC5D0 \uC4F0\uB824\uACE0 \uB9CC\uB4E0 \uAC74\uC774\uC5C8\uC74C.`;
+
   return `
-    <div style="background:linear-gradient(135deg,#2c3e50 0%,#355c7d 58%,#457b9d 100%);color:#fff;padding:18px 22px;border-radius:12px 12px 0 0;margin:-28px -28px 20px -28px;">
-      <div style="font-size:12px;color:#d2deea;margin-bottom:6px;">${escapeHtml(model.id)}</div>
+    <div style="background:linear-gradient(135deg,#2c3e50 0%,#355c7d 58%,#457b9d 100%);color:#fff;padding:14px 18px;border-radius:12px 12px 0 0;margin:-28px -28px 14px -28px;">
       <h2 style="margin:0;font-size:1.35rem;color:#fff;border-bottom:none;padding-bottom:0;">${escapeHtml(model.name)}</h2>
-      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${taskMeta.background};color:${taskMeta.color};border:1px solid ${taskMeta.border};">${escapeHtml(model.taskType)}</span>
-        <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:${resultTone.background};color:${resultTone.color};border:1px solid ${resultTone.border};">${escapeHtml(scheduleResultLabel)}</span>
-      </div>
-      <div style="margin-top:10px;font-size:.92rem;color:#e1ebf4;line-height:1.7;">알고리즘 ${escapeHtml(model.type)}<br/>모델 생성일 ${escapeHtml(model.created)} | 최근 실행일 ${escapeHtml(model.lastRun)} | 다음 실행일 ${escapeHtml(model.nextRun)}</div>
+    </div>\n\n    <div style="background:#fff;border:1px solid #d9e2ec;border-radius:10px;overflow:hidden;margin-bottom:16px;">\n      <div style="padding:12px 16px;border-bottom:1px solid #e6edf5;font-weight:700;color:#2c3e50;background:#f8fafc;">\uBAA8\uB378 \uC815\uBCF4</div>\n      <div style="padding:16px;">\n        <div style="min-height:84px;padding:12px 14px;border-radius:8px;background:#f8fafc;border:1px solid #d8e2ec;line-height:1.7;font-size:.92rem;color:#334e68;white-space:pre-line;">${escapeHtml(modelSummaryText)}</div>\n        <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#f2f7fc;border:1px solid #d8e6f2;font-size:.9rem;color:#2c3e50;">\n          <b style="margin-right:6px;">\uC54C\uACE0\uB9AC\uC998</b>${escapeHtml(model.type)}\n        </div>\n      </div>\n    </div>\n\n    <div style="background:#fff;border:1px solid #d9e2ec;border-radius:10px;overflow:hidden;margin-bottom:16px;">\n      <div style="padding:12px 16px;border-bottom:1px solid #e6edf5;font-weight:700;color:#2c3e50;background:#f8fafc;">\uBAA8\uB378 \uC131\uB2A5</div>
+      <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">${metricsHtml}</div>
     </div>
 
     <div style="background:#fff;border:1px solid #d9e2ec;border-radius:10px;overflow:hidden;margin-bottom:16px;">
-      <div style="padding:12px 16px;border-bottom:1px solid #e6edf5;font-weight:700;color:#2c3e50;background:#f8fafc;">운영 요약</div>
-      <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">${metricsHtml}</div>
+      <div style="padding:12px 16px;border-bottom:1px solid #e6edf5;font-weight:700;color:#2c3e50;background:#f8fafc;">\uC2A4\uCF00\uC904\uB9C1 \uC815\uBCF4</div>
+      <div style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+        <div style="background:#f8fafc;border:1px solid #d8e2ec;border-radius:8px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:#6b7c93;margin-bottom:6px;">\uBAA8\uB378 \uC0DD\uC131\uC77C</div>
+          <div style="font-size:15px;font-weight:700;color:#2c3e50;">${escapeHtml(model.created)}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #d8e2ec;border-radius:8px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:#6b7c93;margin-bottom:6px;">\uCD5C\uADFC \uC2E4\uD589\uC77C</div>
+          <div style="font-size:15px;font-weight:700;color:#2c3e50;">${escapeHtml(model.lastRun)}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #d8e2ec;border-radius:8px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:#6b7c93;margin-bottom:6px;">\uB2E4\uC74C \uC2E4\uD589\uC77C</div>
+          <div style="font-size:15px;font-weight:700;color:#2c3e50;">${escapeHtml(model.nextRun)}</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #d8e2ec;border-radius:8px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:#6b7c93;margin-bottom:6px;">\uC2E4\uD589 \uC8FC\uAE30</div>
+          <div style="font-size:15px;font-weight:700;color:#2c3e50;">${escapeHtml(getScheduleIntervalLabel(model.lastRun, model.nextRun))}</div>
+        </div>
+      </div>
     </div>
 
     <div style="background:#fff;border:1px solid #d9e2ec;border-radius:10px;overflow:hidden;">
@@ -438,7 +468,6 @@ function buildPopupHtml(model, sources, note, sourceStatus) {
       <div style="padding:16px;display:grid;gap:10px;">
         ${statusBlock}
         ${sourceRows}
-        <div class="note">${escapeHtml(note)}</div>
       </div>
     </div>
   `;
@@ -500,13 +529,18 @@ export default function OperationsPage() {
     const keyword = searchTerm.trim().toLowerCase();
 
     return MODELS.filter((model) => {
-      const matchesStatus = statusFilter === 'all' || model.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || (statusFilter === 'inactive' ? model.status !== 'deployed' : statusFilter === 'mine' ? model.status === 'testing' : model.status === statusFilter);
       const matchesTask = taskFilter === 'all' || model.taskType === taskFilter;
       const matchesOwner = ownerFilter === 'all' || model.owner === ownerFilter;
       const searchTarget = `${model.name} ${model.id} ${model.type} ${model.owner}`.toLowerCase();
       const matchesSearch = keyword.length === 0 || searchTarget.includes(keyword);
 
       return matchesStatus && matchesTask && matchesOwner && matchesSearch;
+    }).sort((a, b) => {
+      const rank = (status) => (status === 'deployed' ? 0 : 1);
+      const byStatus = rank(a.status) - rank(b.status);
+      if (byStatus !== 0) return byStatus;
+      return a.id.localeCompare(b.id);
     });
   }, [ownerFilter, searchTerm, statusFilter, taskFilter]);
 
@@ -528,9 +562,16 @@ export default function OperationsPage() {
   const counts = {
     all: MODELS.length,
     deployed: MODELS.filter((model) => model.status === 'deployed').length,
-    stopped: MODELS.filter((model) => model.status === 'stopped').length,
-    testing: MODELS.filter((model) => model.status === 'testing').length,
+    inactive: MODELS.filter((model) => model.status !== 'deployed').length,
+    mine: MODELS.filter((model) => model.status === 'testing').length,
   };
+
+  const kpiCards = [
+    { key: 'all', label: '\uC804\uCCB4 \uBAA8\uB378', value: counts.all, Icon: Database, iconColor: '#78bfff' },
+    { key: 'deployed', label: '\uC6B4\uC601 \uC911', value: counts.deployed, Icon: Activity, iconColor: '#7dd3fc' },
+    { key: 'inactive', label: '\uBBF8\uC6B4\uC601', value: counts.inactive, Icon: Pause, iconColor: '#a5b4fc' },
+    { key: 'mine', label: '\uB098\uC758 \uBAA8\uB378', value: counts.mine, Icon: UserRound, iconColor: '#93c5fd' },
+  ];
 
   const handleOpenDetail = (model) => {
     const resolvedSources = buildDataSources(model, featureDatasets);
@@ -538,7 +579,7 @@ export default function OperationsPage() {
     const html = buildPopupHtml(model, resolvedSources, resolvedNote, sourceStatus);
 
     setLastOpenedId(model.id);
-    openPopup(`${model.name} 상세보기`, html, 980, 760);
+    openPopup(`${model.name} ${'\uC0C1\uC138\uBCF4\uAE30'}`, html, 980, 760);
   };
 
   return (
@@ -553,30 +594,47 @@ export default function OperationsPage() {
           marginBottom: 20,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 56, alignItems: 'center', flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontSize: 12, letterSpacing: '0.08em', color: '#d2deea', marginBottom: 8 }}>OPERATIONS WORKSPACE</div>
-            <h1 style={{ margin: 0, fontSize: '1.75rem', color: '#fff' }}>AI 운영소</h1>
-            <p style={{ margin: '10px 0 0', color: '#e1ebf4', fontSize: '.95rem', lineHeight: 1.6, maxWidth: 760 }}>
-              AI 제작소의 작업형 레이아웃을 가져오되, 운영 화면답게 은은한 그라데이션과 정리된 패널 구조로 다듬었습니다.
-            </p>
+            <h1 style={{ margin: 0, fontSize: '33px', color: '#fff' }}>{'AI \uC6B4\uC601\uC18C'}</h1>
+            
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(120px, 1fr))', gap: 10, minWidth: 280 }}>
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontSize: 12, color: '#d2deea', marginBottom: 4 }}>전체 모델</div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>{counts.all}</div>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontSize: 12, color: '#d2deea', marginBottom: 4 }}>운영 중</div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>{counts.deployed}</div>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontSize: 12, color: '#d2deea', marginBottom: 4 }}>중지</div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>{counts.stopped}</div>
-            </div>
-            <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontSize: 12, color: '#d2deea', marginBottom: 4 }}>테스트</div>
-              <div style={{ fontSize: 22, fontWeight: 700 }}>{counts.testing}</div>
+          <div style={{ marginLeft: 'auto', width: 'min(100%, 700px)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(120px, 1fr))', gap: 10 }}>
+              {kpiCards.map(({ key, label, value, Icon, iconColor }) => (
+                <div
+                  key={key}
+                  style={{
+                    background: 'linear-gradient(180deg, rgba(72,124,193,0.52) 0%, rgba(54,103,167,0.45) 100%)',
+                    borderRadius: 10,
+                    padding: '12px 14px',
+                    border: '1px solid rgba(132, 184, 245, 0.25)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
+                    <div>
+                      <div style={{ fontSize: 13, color: '#e7f2ff', marginBottom: 8, fontWeight: 700 }}>{label}</div>
+                      <div style={{ fontSize: 34, lineHeight: 1, fontWeight: 800, color: '#ffffff' }}>{value}</div>
+                    </div>
+                    <div
+                      style={{
+                        width: 46,
+                        height: 46,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'rgba(46, 98, 170, 0.42)',
+                        border: '1px solid rgba(122, 175, 238, 0.25)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={20} color={iconColor} strokeWidth={2.2} />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -603,13 +661,13 @@ export default function OperationsPage() {
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ fontWeight: 700 }}>운영 모델 목록</div>
+          <div style={{ fontWeight: 700 }}>{'\uC804\uCCB4 \uBAA8\uB378'}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[
-              ['all', '전체'],
-              ['deployed', '운영 중'],
-              ['stopped', '중지'],
-              ['testing', '테스트'],
+              ['all', '\uC804\uCCB4'],
+              ['deployed', '\uC6B4\uC601 \uC911'],
+              ['inactive', '\uBBF8\uC6B4\uC601'],
+              ['mine', '\uB098\uC758 \uBAA8\uB378'],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -637,7 +695,7 @@ export default function OperationsPage() {
               type="text"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="모델명, ID, 유형, 담당자 검색"
+              placeholder={'\uBAA8\uB378\uBA85, ID, \uC720\uD615, \uB2F4\uB2F9\uC790 \uAC80\uC0C9'}
               style={{
                 width: '100%',
                 padding: '13px 16px',
@@ -664,10 +722,10 @@ export default function OperationsPage() {
                 outline: 'none',
               }}
             >
-              <option value="all">상태: 전체</option>
-              <option value="deployed">상태: 운영 중</option>
-              <option value="testing">상태: 테스트</option>
-              <option value="stopped">상태: 중지</option>
+              <option value="all">{'\uC0C1\uD0DC: \uC804\uCCB4'}</option>
+              <option value="deployed">{'\uC0C1\uD0DC: \uC6B4\uC601 \uC911'}</option>
+              <option value="inactive">{'\uC0C1\uD0DC: \uBBF8\uC6B4\uC601'}</option>
+              <option value="mine">{'\uC0C1\uD0DC: \uB098\uC758 \uBAA8\uB378'}</option>
             </select>
 
             <select
@@ -703,17 +761,19 @@ export default function OperationsPage() {
                 outline: 'none',
               }}
             >
-              <option value="all">담당자: 전체</option>
+              <option value="all">{'\uB2F4\uB2F9\uC790: \uC804\uCCB4'}</option>
               {ownerOptions.map((owner) => (
-                <option key={owner} value={owner}>{`담당자: ${owner}`}</option>
+                <option key={owner} value={owner}>{`\uB2F4\uB2F9\uC790: ${owner}`}</option>
               ))}
             </select>
           </div>
-        </div>        <div style={{ padding: 18, display: 'grid', gap: 14, background: '#edf2f7' }}>
+        </div>
+        <div style={{ padding: 18, display: 'grid', gap: 14, background: '#edf2f7' }}>
           {pagedModels.map((model) => {
             const status = STATUS_META[model.status];
             const taskMeta = TASK_META[model.taskType] || TASK_META.예측;
             const metricTone = getMetricTone(model.metrics[0]);
+            const representativeMetricName = model.metrics[0]?.label?.split('(')?.[0]?.trim() || model.metrics[0]?.label || '-';
             const isOpened = lastOpenedId === model.id;
 
             return (
@@ -761,14 +821,13 @@ export default function OperationsPage() {
                       </span>
                       <span style={{ color: '#6b7c93', fontSize: '.82rem', fontWeight: 600 }}>담당자 {model.owner}</span>
                     </div>
-                    <div style={{ color: '#52606d', fontSize: '.85rem', marginBottom: 8 }}>알고리즘 {model.type}</div>
                     <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', color: '#6b7c93', fontSize: '.85rem' }}>
-                      <span>모델 ID {model.id}</span>
-                      <span>모델 생성일 {model.created}</span>
-                      <span>최근 실행일 {model.lastRun}</span>
-                      <span>다음 실행일 {model.nextRun}</span>
+                      <span>{'\uBAA8\uB378 ID '}{model.id}</span>
+                      <span>{'\uBAA8\uB378 \uC0DD\uC131\uC77C '}{model.created}</span>
+                      <span>{'\uCD5C\uADFC \uC2E4\uD589\uC77C '}{model.lastRun}</span>
+                      <span>{'\uB2E4\uC74C \uC2E4\uD589\uC77C '}{model.nextRun}</span>
                       <span>
-                        대표 지표 <b style={{ color: '#2c3e50' }}>{model.metrics[0]?.value}</b>
+                        {representativeMetricName} <b style={{ color: '#2c3e50' }}>{model.metrics[0]?.value}</b>
                         <b
                           style={{
                             marginLeft: 8,
